@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OTT Data Science Dashboard — Pro</title>
+  <style>
+    :root{
+      --accent:#7C3AED;      /* OTT purple */
+      --accent-2:#22D3EE;    /* cyan */
+      --accent-3:#F59E0B;    /* amber */
+      --ink:#0f172a;         /* text */
+      --muted:#64748b;       /* secondary text */
+      --card:#ffffff;        /* panels */
+      --bg:#F7F8FB;          /* page bg */
+      --shadow:0 14px 28px rgba(2,6,23,.08);
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; background:var(--bg); color:var(--ink); font-family:Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial}
+    .wrap{max-width:1440px; margin:0 auto; padding:24px}
+
+    /* Header */
+    .top{display:flex; align-items:center; gap:14px}
+    .logo{width:34px; height:34px; border-radius:12px; background:linear-gradient(135deg, var(--accent), #a78bfa); color:#fff; display:grid; place-items:center; font-weight:900}
+    .title{font-weight:900; font-size:20px}
+    .muted{color:var(--muted)}
+    .spacer{flex:1}
+    .btn{border:0; border-radius:999px; padding:10px 16px; background:var(--accent); color:#fff; font-weight:700; box-shadow:var(--shadow); cursor:pointer}
+    .btn-ghost{background:#fff; color:#111827; border:1px solid #e5e7eb}
+    .chip{background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:8px 12px; display:flex; gap:8px; align-items:center}
+    select{border:0; background:transparent; outline:none; font-weight:600}
+
+    /* Filters */
+    .filters{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+    .toggle{display:flex; align-items:center; gap:8px}
+    .switch{width:42px; height:24px; background:#e5e7eb; border-radius:999px; position:relative; cursor:pointer}
+    .knob{position:absolute; top:3px; left:3px; width:18px; height:18px; background:#fff; border-radius:999px; box-shadow:0 1px 2px rgba(0,0,0,.2); transition:all .2s ease}
+    .switch.on{background:var(--accent)} .switch.on .knob{left:21px}
+
+    /* Tabs */
+    .tabs{display:flex; gap:10px; margin-top:18px; flex-wrap:wrap}
+    .tab{padding:10px 14px; border-radius:12px; background:#fff; border:1px solid #e5e7eb; cursor:pointer; font-weight:700}
+    .tab.active{background:linear-gradient(135deg, rgba(124,58,237,.08), rgba(34,211,238,.08)); border-color:#c7d2fe}
+
+    /* Sections */
+    .grid-2{display:grid; grid-template-columns: 1.4fr .6fr; gap:16px; margin-top:16px}
+    .grid-3{display:grid; grid-template-columns: repeat(3, 1fr); gap:16px; margin-top:16px}
+    .grid-4{display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; margin-top:12px}
+    .stack-1{display:grid; grid-template-columns: 1fr; gap:16px; margin-top:16px}
+    .card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px}
+    .card h3{margin:0 0 6px 0}
+    .sub{font-size:13px; color:var(--muted); margin-bottom:12px}
+
+    /* Charts */
+    .chart{position:relative; width:100%; height:360px}
+    .tall{height:460px}
+    .xl{height:560px}
+    .mini{height:110px}
+    svg{width:100%; height:100%}
+    .legend{display:flex; flex-wrap:wrap; gap:8px; font-size:12px}
+    .leg{display:flex; align-items:center; gap:6px; background:#f8fafc; padding:6px 8px; border-radius:10px}
+    .dot{width:10px; height:10px; border-radius:999px}
+
+    table{width:100%; border-collapse:separate; border-spacing:0 8px}
+    th{font-size:12px; color:var(--muted); text-align:left; font-weight:700}
+    td{background:#fff; padding:10px 12px}
+    tr td:first-child{border-radius:10px 0 0 10px}
+    tr td:last-child{border-radius:0 10px 10px 0}
+
+    /* Heatmap */
+    .heat{display:grid; grid-template-columns: 60px repeat(24, 1fr); gap:4px}
+    .cell{height:18px; border-radius:4px}
+    .ylabel{font-size:11px; color:var(--muted); display:grid; place-items:center}
+
+    /* Insights */
+    .insights{display:grid; grid-template-columns: 1fr; gap:8px}
+    .callout{background:linear-gradient(120deg, rgba(124,58,237,.09), rgba(34,211,238,.09)); border:1px solid rgba(124,58,237,.25); padding:10px 12px; border-radius:12px; font-size:13px}
+
+    /* Tooltip & Overlay */
+    .tip{position:fixed; z-index:60; background:#111827; color:#fff; padding:6px 8px; border-radius:8px; box-shadow:var(--shadow); font-size:12px; pointer-events:none; transform:translate(-50%,-120%); display:none}
+    .overlay{position:fixed; inset:0; display:none; z-index:70}
+    .overlay.open{display:grid; place-items:center}
+    .overlay .mask{position:absolute; inset:0; background:rgba(2,6,23,.55)}
+    .overlay .modal{position:relative; width:min(1200px, 96vw); background:#fff; border-radius:20px; box-shadow:0 40px 80px rgba(2,6,23,.35); overflow:hidden}
+    .overlay .m-hero{height:140px; background:linear-gradient(135deg, var(--accent), var(--accent-2)); display:grid; place-items:center; color:#fff; font-weight:800}
+    .overlay .m-body{padding:18px}
+
+    @media (max-width: 1100px){ .grid-2{grid-template-columns:1fr} .grid-3{grid-template-columns:1fr} .grid-4{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="logo">OTT</div>
+      <div>
+        <div class="title">OTT Data Science Dashboard</div>
+        <div class="muted">Personas · Derived Attributes · Content · Categories · RFM · Conversion</div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn-ghost" id="runTests">Run checks</button>
+      <button class="btn" id="exportBtn">Export Insights</button>
+    </div>
+
+    <div class="filters">
+      <div class="chip">Date range
+        <select id="fRange"><option>Last 90 days</option><option>Last 180 days</option><option selected>Last 365 days</option></select>
+      </div>
+      <div class="chip">Platform
+        <select id="fPlatform"><option selected>All</option><option>Android</option><option>iOS</option><option>Web</option><option>Smart TV</option></select>
+      </div>
+      <div class="chip">Region
+        <select id="fRegion"><option selected>All States</option><option>North</option><option>South</option><option>East</option><option>West</option></select>
+      </div>
+      <div class="chip">Plan
+        <select id="fPlan"><option selected>All</option><option>AVOD (free)</option><option>SVOD (monthly)</option><option>SVOD (annual)</option><option>TVOD (PPV)</option></select>
+      </div>
+      <div class="chip toggle">Sports mode
+        <div class="switch" id="sportSwitch"><div class="knob"></div></div>
+        <span id="sportLabel" class="muted">All</span>
+      </div>
+      <div class="chip" id="pinnedBox" style="display:none"></div>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <div class="tab active" data-tab="personas">Personas & Insights</div>
+      <div class="tab" data-tab="derived">Derived Attribute Analysis</div>
+      <div class="tab" data-tab="engagement">Engagement Insights</div>
+      <div class="tab" data-tab="conversion">Conversion & Attribution</div>
+      <div class="tab" data-tab="content">Content & Categories</div>
+      <div class="tab" data-tab="rfm">RFM</div>
+    </div>
+
+    <div id="panel"></div>
+  </div>
+
+  <div class="tip" id="tip"></div>
+
+  <!-- Persona deep-dive overlay -->
+  <div class="overlay" id="personaOverlay">
+    <div class="mask" id="closePersona"></div>
+    <div class="modal">
+      <div class="m-hero" id="personaTitle">Persona Deep‑dive</div>
+      <div class="m-body">
+        <div class="grid-3">
+          <div class="card"><h3 id="pHead"></h3><div class="sub" id="pSub"></div>
+            <div class="chart mini" id="pSpark"></div>
+            <div class="insights" id="pBullets"></div>
+          </div>
+          <div class="card"><h3>Genre Mix</h3><div class="sub">Top 6 for this persona</div><div class="chart tall" id="pGenre"></div></div>
+          <div class="card"><h3>Device × Hour Heatmap</h3><div class="sub">Hover to inspect hotspots</div><div class="chart" id="pHeat"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------------------------- State -----------------------------------
+    const state = { range: 'Last 365 days', platform:'All', region:'All States', plan:'All', sportMode:'All', tab:'personas', pinned:[] };
+    const $ = id => document.getElementById(id);
+
+    [['fRange','range'],['fPlatform','platform'],['fRegion','region'],['fPlan','plan']].forEach(([id,key])=>{
+      $(id).addEventListener('change', e=>{ state[key]=e.target.value; renderAll(); });
+    });
+    $('sportSwitch').addEventListener('click', ()=>{
+      const sw=$('sportSwitch'); sw.classList.toggle('on'); state.sportMode = sw.classList.contains('on')? 'Sports':'All'; $('sportLabel').textContent = state.sportMode; renderAll();
+    });
+    $('tabs').addEventListener('click', (e)=>{
+      const t = e.target.closest('.tab'); if(!t) return; state.tab = t.dataset.tab; [...document.querySelectorAll('.tab')].forEach(n=> n.classList.toggle('active', n===t)); renderAll();
+    });
+
+    // ------------------------ Data generation -----------------------------
+    const BASE = {
+      personas: [
+        {key:'weekend_binger',    label:'Weekend Binger',           users: 26, hoursShare: 32, revShare: {sub:38, ppv:8, ads:54}},
+        {key:'sports_devotee',   label:'Sports Devotee',            users: 12, hoursShare: 18, revShare: {sub:34, ppv:44, ads:22}},
+        {key:'family_kid_safe',  label:'Family / Kid‑safe',         users: 15, hoursShare: 11, revShare: {sub:46, ppv:5,  ads:49}},
+        {key:'regional_loyal',   label:'Regional Loyalist',         users: 14, hoursShare: 11, revShare: {sub:43, ppv:6,  ads:51}},
+        {key:'movie_buff',       label:'Movie Buff (Value)',        users: 11, hoursShare: 10, revShare: {sub:33, ppv:28, ads:39}},
+        {key:'casual_dabbler',   label:'Casual Dabbler',            users: 22, hoursShare: 18, revShare: {sub:22, ppv:3,  ads:75}},
+      ],
+      derived: {
+        bingePropensity: {High:33, Medium:45, Low:22},
+        completionRate:  {High:27, Medium:53, Low:20},
+        timeOfDay:       {NightOwls:29, PrimeTime:51, Morning:20},
+        deviceMix:       {Mobile:52, TV:26, Web:12, Tablet:10},
+        languageMix:     {Hindi:38, Tamil:18, Telugu:15, Bengali:10, Marathi:9, Kannada:6, Others:4}
+      },
+      titles: [
+        {title:'Originals · The Verdict S2', genre:'Drama',  hours: 12800, completion:72, subConv: 6.2, avod:42, svod:58},
+        {title:'Cricket · League Live',       genre:'Sports', hours: 11500, completion:64, subConv: 4.9, avod:62, svod:38},
+        {title:'Film · Neon Nights',          genre:'Action', hours: 10350, completion:78, subConv: 5.4, avod:30, svod:70},
+        {title:'Kids · Space Buddies',        genre:'Kids',   hours:  8900, completion:83, subConv: 3.2, avod:55, svod:45},
+        {title:'Originals · Byte Me',         genre:'Comedy', hours:  8100, completion:69, subConv: 4.1, avod:45, svod:55},
+        {title:'Docu · Wild Rivers',          genre:'Docu',   hours:  7300, completion:71, subConv: 3.9, avod:48, svod:52}
+      ],
+      dropoff: [100, 86, 78, 72, 65, 61, 58, 54, 51, 49],
+      genres: [
+        {g:'Drama',    share:22, conv:5.1, avod:35, svod:65},
+        {g:'Action',   share:18, conv:4.7, avod:30, svod:70},
+        {g:'Comedy',   share:15, conv:3.8, avod:48, svod:52},
+        {g:'Thriller', share:10, conv:4.6, avod:28, svod:72},
+        {g:'Docu',     share: 8, conv:3.2, avod:50, svod:50},
+        {g:'Kids',     share:12, conv:3.0, avod:58, svod:42},
+        {g:'Sports',   share:15, conv:4.2, avod:64, svod:36}
+      ],
+      transitions: {
+        Drama:    {Drama:42, Action:14, Comedy:12, Thriller:18, Docu:6, Kids:4, Sports:4},
+        Action:   {Action:47, Drama:18, Thriller:16, Comedy:10, Docu:5, Kids:2, Sports:2},
+        Comedy:   {Comedy:44, Drama:20, Action:12, Docu:8, Kids:10, Thriller:6, Sports:0},
+        Thriller: {Thriller:45, Drama:24, Action:18, Docu:5, Comedy:6, Kids:1, Sports:1},
+        Docu:     {Docu:52, Drama:22, Action:6, Comedy:10, Kids:6, Thriller:4, Sports:0},
+        Kids:     {Kids:58, Comedy:16, Docu:8, Drama:8, Action:5, Thriller:3, Sports:2},
+        Sports:   {Sports:61, Action:12, Drama:10, Docu:5, Comedy:6, Kids:3, Thriller:3}
+      },
+      retention: [62, 45, 39, 34, 30, 27, 25, 23], // W1..W8
+      dau: Array.from({length:30}, (_,i)=> 100 + Math.round(20*Math.sin(i/3) + (i%7===5?25:0))),
+      sessionLen: [14,19,23,26,22,18,15,11], // mins buckets
+      searchToPlay: {searches: 100, results: 88, detail: 60, plays: 42},
+      rfm: [
+        {k:'Champions', r:5,f:5,m:5, pct:14},
+        {k:'Loyal', r:4,f:4,m:3, pct:22},
+        {k:'Potential Loyalist', r:4,f:3,m:3, pct:10},
+        {k:'Promising', r:3,f:2,m:2, pct:9},
+        {k:'At Risk', r:2,f:2,m:3, pct:16},
+        {k:'Hibernating', r:1,f:1,m:1, pct:18},
+        {k:'New', r:5,f:1,m:1, pct:11}
+      ]
+    };
+
+    function getData(){
+      const D = JSON.parse(JSON.stringify(BASE));
+      // region effects
+      if (state.region==='North'){ bumpGenre(D,'Drama',+3); bumpGenre(D,'Action',+2); tweak(D.personas,'movie_buff','users',+2); D.retention = D.retention.map((v,i)=> v + (i<3?2:1)); }
+      if (state.region==='South'){ bumpGenre(D,'Kids',+3); tweak(D.personas,'regional_loyal','users',+4); D.retention = D.retention.map((v,i)=> v + (i===0?1:0)); }
+      if (state.region==='East'){ bumpGenre(D,'Thriller',+4); bumpGenre(D,'Docu',+2); D.retention = D.retention.map((v,i)=> v - (i>3?1:0)); }
+      if (state.region==='West'){ bumpGenre(D,'Comedy',+4); tweak(D.personas,'casual_dabbler','users',+3); }
+
+      // sports toggle
+      if (state.sportMode==='Sports'){
+        tweak(D.personas,'sports_devotee','users',+6); tweak(D.personas,'sports_devotee','hoursShare',+6);
+        bumpGenre(D,'Sports',+8); D.dropoff = D.dropoff.map((v,i)=> i<3? v-3 : v-1);
+        D.titles.unshift({title:'Cricket · Cup Final', genre:'Sports', hours: 14200, completion:58, subConv:3.8, avod:74, svod:26});
+      }
+
+      // platform effects — apply broadly
+      if (state.platform==='Smart TV'){
+        D.derived.deviceMix = {Mobile:28, TV:52, Web:10, Tablet:10};
+        D.derived.completionRate.High+=6; D.dropoff = D.dropoff.map((v,i)=> v + (i>0?2:0));
+        shiftRevenue(D, {sub:+6, ads:-6}); bumpGenre(D,'Drama',+2); bumpGenre(D,'Kids',+2);
+        D.retention = D.retention.map((v,i)=> v + (i<4?2:1));
+        D.titles.forEach(t=>{ if(t.genre!=='Sports') t.hours = Math.round(t.hours*1.08); });
+      }
+      if (state.platform==='Android'){
+        D.derived.deviceMix = {Mobile:66, TV:16, Web:10, Tablet:8}; D.derived.timeOfDay.NightOwls+=5; D.derived.completionRate.High-=2;
+        shiftRevenue(D, {ads:+6, sub:-4}); bumpGenre(D,'Comedy',+2); bumpGenre(D,'Sports',+2); D.retention = D.retention.map((v,i)=> v - (i<3?2:0));
+        D.titles.forEach(t=> t.hours = Math.round(t.hours * (t.genre==='Sports'?1.12:1.02)));
+      }
+      if (state.platform==='iOS'){
+        D.derived.deviceMix = {Mobile:58, TV:26, Web:8, Tablet:8}; D.derived.completionRate.High+=2; shiftRevenue(D, {sub:+5, ads:-4}); D.retention = D.retention.map((v,i)=> v + (i<2?1:0));
+      }
+      if (state.platform==='Web'){
+        D.derived.deviceMix = {Mobile:40, TV:16, Web:34, Tablet:10}; tweak(D.personas,'casual_dabbler','users',+4); D.titles.forEach(t=> t.hours = Math.round(t.hours*0.96));
+      }
+
+      // plan effects
+      if (state.plan.includes('AVOD')){ shiftRevenue(D, {ads:+10, sub:-8}); D.titles.forEach(t=> t.avod = Math.min(90, t.avod+10)); }
+      if (state.plan.includes('SVOD')){ shiftRevenue(D, {ads:-10, sub:+8}); D.titles.forEach(t=> t.svod = Math.min(90, t.svod+10)); D.dropoff = D.dropoff.map((v,i)=> v + (i>1?2:0)); D.retention = D.retention.map((v,i)=> v + (i<5?2:1)); }
+
+      // date range
+      if (state.range==='Last 90 days'){ D.retention = D.retention.map((v,i)=> v + (i<3?3:1)); D.dau = D.dau.slice(-14).map(v=> v+10); }
+      if (state.range==='Last 180 days'){ D.retention = D.retention.map((v,i)=> v + (i<2?2:1)); D.dau = D.dau.slice(-21); }
+
+      normalizePersona(D.personas);
+      // compute new vs returning (rough): new = 100 - W1 retention; returning by week = retention[0..4]
+      D.newUsers = Math.max(4, 100 - D.retention[0]);
+      D.returning = D.retention.slice(0,5);
+
+      // build previous period deltas for titles
+      D.titles.forEach(t=>{ const factor = 0.92 + Math.random()*0.16; t.prevHours = Math.round(t.hours*factor); t.delta = t.hours - t.prevHours; });
+      return D;
+    }
+
+    function tweak(list,key,field,delta){ const row=list.find(r=>r.key===key); if(row) row[field]+=delta; }
+    function bumpGenre(D,g,delta){ const row=D.genres.find(x=>x.g===g); if(row) row.share += delta; }
+    function shiftRevenue(D,delta){ D.personas.forEach(p=>{ p.revShare.ads = clamp(p.revShare.ads + (delta.ads||0)); p.revShare.sub = clamp(p.revShare.sub + (delta.sub||0)); p.revShare.ppv = clamp(p.revShare.ppv + (delta.ppv||0)); }); }
+    function clamp(x){ return Math.max(0, Math.min(100, Math.round(x))); }
+    function normalizePersona(list){ const sUsers = list.reduce((a,b)=> a+b.users,0); list.forEach(p=> p.users = Math.round(p.users * (100/sUsers))); const sHours=list.reduce((a,b)=> a+b.hoursShare,0); list.forEach(p=> p.hoursShare = Math.round(p.hoursShare*(100/sHours))); }
+
+    // ------------------------------ Tooltip -------------------------------
+    const tip = $('tip');
+    function showTip(html, x, y){ tip.style.display='block'; tip.innerHTML=html; tip.style.left=x+'px'; tip.style.top=y+'px'; }
+    function hideTip(){ tip.style.display='none'; }
+
+    // --------------------------- Chart helpers -----------------------------
+    const COLORS = ['#7C3AED','#22D3EE','#F59E0B','#10B981','#EF4444','#6366F1','#06B6D4','#FB7185','#84CC16','#F472B6'];
+    function svgEl(w,h){ const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox',`0 0 ${w} ${h}`); return s; }
+    function rect(svg,x,y,w,h,fill){ const r=document.createElementNS(svg.namespaceURI,'rect'); r.setAttribute('x',x); r.setAttribute('y',y); r.setAttribute('width',w); r.setAttribute('height',h); r.setAttribute('rx',2); r.setAttribute('fill',fill); svg.appendChild(r); return r; }
+    function text(svg,x,y,txt,size=3,anchor='middle',fill='#334155'){ const t=document.createElementNS(svg.namespaceURI,'text'); t.setAttribute('x',x); t.setAttribute('y',y); t.setAttribute('font-size',size); t.setAttribute('text-anchor',anchor); t.setAttribute('dominant-baseline','middle'); t.setAttribute('fill',fill); t.textContent=txt; svg.appendChild(t); return t; }
+    function poly(svg,pts,stroke){ const p=document.createElementNS(svg.namespaceURI,'polyline'); p.setAttribute('points',pts.trim()); p.setAttribute('fill','none'); p.setAttribute('stroke',stroke); p.setAttribute('stroke-width','1.6'); svg.appendChild(p); return p; }
+    function circle(svg,x,y,r,stroke,fillAlpha){ const c=document.createElementNS(svg.namespaceURI,'circle'); c.setAttribute('cx',x); c.setAttribute('cy',y); c.setAttribute('r',r); c.setAttribute('fill',`rgba(124,58,237,${fillAlpha||.2})`); c.setAttribute('stroke',stroke); c.setAttribute('stroke-width','0.8'); svg.appendChild(c); return c; }
+    function axis(svg, opts={}){ const x=opts.x||6, y=opts.y||20, w=opts.w||88, h=opts.h||70; rect(svg,x,y+h,w,0.6,'#e5e7eb'); rect(svg,x,y,0.6,h,'#e5e7eb'); }
+    function legend(host, items){ const l=document.createElement('div'); l.className='legend'; items.forEach(it=>{ const span=document.createElement('div'); span.className='leg'; const d=document.createElement('div'); d.className='dot'; d.style.background=it.color; span.appendChild(d); span.appendChild(document.createTextNode(it.name)); l.appendChild(span); }); host.appendChild(l); }
+
+    function donut(hostId, series, centerLabel){ const host = document.getElementById(hostId); host.innerHTML=''; const svg = svgEl(100,100); host.appendChild(svg); const cx=50, cy=50, r=40, ir=26; const total = series.reduce((a,b)=> a+b.value, 0) || 1; let a0 = -90; series.forEach((s,i)=>{ const frac = s.value/total; const a1 = a0 + frac*360; const large = frac>0.5?1:0; const p0 = polar(cx,cy,r,a0), p1 = polar(cx,cy,r,a1), p2 = polar(cx,cy,ir,a1), p3 = polar(cx,cy,ir,a0); const path = document.createElementNS('http://www.w3.org/2000/svg','path'); path.setAttribute('d', `M ${p0.x} ${p0.y} A ${r} ${r} 0 ${large} 1 ${p1.x} ${p1.y} L ${p2.x} ${p2.y} A ${ir} ${ir} 0 ${large} 0 ${p3.x} ${p3.y} Z`); path.setAttribute('fill', s.color||COLORS[i%COLORS.length]); path.addEventListener('mousemove', (ev)=>{ showTip(`${s.name}<br>${s.value.toFixed(1)}%`, ev.clientX, ev.clientY); }); path.addEventListener('mouseleave', hideTip); svg.appendChild(path); a0 = a1; }); text(svg,50,50,centerLabel||'',4,'middle','#0f172a').setAttribute('font-weight','800'); }
+    function polar(cx,cy,r,a){ const rad = a*Math.PI/180; return {x: +(cx + r*Math.cos(rad)).toFixed(2), y: +(cy + r*Math.sin(rad)).toFixed(2)} }
+
+    function barChart(hostId, labels, series, opts={}){ const host = document.getElementById(hostId); host.innerHTML=''; const svg = svgEl(100,100); host.appendChild(svg); const n=labels.length; const pad=6; const groupW = (100 - pad*2)/n; const bw = groupW/(series.length+ (opts.groupGap||.3)); const max = Math.max(1, Math.max(...series.flatMap(s=> s.values))); axis(svg); labels.forEach((lab,i)=>{ series.forEach((s,si)=>{ const v = s.values[i]; const h = (v/max)*76; const x = pad + i*groupW + si*bw; const y = 90 - h; const bar = rect(svg,x,y,bw*.9,h,s.color||COLORS[si%COLORS.length]); bar.addEventListener('mousemove', (ev)=> showTip(`${s.name}<br>${lab}: ${v}%`, ev.clientX, ev.clientY)); bar.addEventListener('mouseleave', hideTip); }); const lx= pad + i*groupW + groupW/2; const lbl=text(svg, lx, 98, lab, 2.6); lbl.setAttribute('font-size','2.6'); }); legend(host, series.map((s,si)=>({name:s.name, color:s.color||COLORS[si%COLORS.length]}))); }
+
+    function barLineCombo(hostId, labels, barsAVOD, barsSVOD, line){ const host = document.getElementById(hostId); host.innerHTML=''; const svg = svgEl(100,100); host.appendChild(svg); axis(svg); const pad=6; const n=labels.length; const groupW=(100-pad*2)/n; const bw=groupW*.6; const maxBar=Math.max(1, ...barsAVOD.map((v,i)=> v+barsSVOD[i])); const maxLine=Math.max(1, ...line); labels.forEach((lab,i)=>{ const total = barsAVOD[i]+barsSVOD[i]; const hTot=(total/maxBar)*70; const x=pad + i*groupW + (groupW-bw)/2; const y=90-hTot; const hAVOD=(barsAVOD[i]/maxBar)*70; const yAVOD=90-hAVOD; rect(svg,x,yAVOD,bw,hAVOD,'#c7d2fe'); const hSVOD=(barsSVOD[i]/maxBar)*70; const ySVOD=90-hSVOD; rect(svg,x,ySVOD,bw,hSVOD,'#a5b4fc'); const hitbox = rect(svg,x,y,bw,hTot,'rgba(0,0,0,0)'); hitbox.addEventListener('mousemove', (ev)=> showTip(`${lab}<br>AVOD: ${barsAVOD[i]}% · SVOD: ${barsSVOD[i]}%<br>Conv: ${line[i]}%`, ev.clientX, ev.clientY)); hitbox.addEventListener('mouseleave', hideTip); text(svg, pad + i*groupW + groupW/2, 98, lab, 2.6); }); let pts=''; labels.forEach((lab,i)=>{ const x=pad + i*groupW + groupW/2; const y=90 - (line[i]/maxLine)*70; pts += `${x},${y} `; }); poly(svg, pts, '#7C3AED'); legend(host, [{name:'AVOD share', color:'#c7d2fe'},{name:'SVOD share', color:'#a5b4fc'},{name:'Sub conversion %', color:'#7C3AED'}]); }
+
+    function heatmap(hostId, matrix, ylabels){ const host = document.getElementById(hostId); host.innerHTML=''; const days=ylabels||['Mon','Tue','Wed','Thu','Fri','Sat','Sun']; const grid=document.createElement('div'); grid.className='heat'; host.appendChild(grid); days.forEach((d,ri)=>{ const y = document.createElement('div'); y.textContent=d; y.className='ylabel'; grid.appendChild(y); (matrix[ri]||[]).forEach((v,ci)=>{ const c = document.createElement('div'); c.className='cell'; c.style.background = heat(v); c.addEventListener('mousemove', (ev)=> showTip(`${d} ${ci}:00 — intensity ${(v*100|0)}%`, ev.clientX, ev.clientY)); c.addEventListener('mouseleave', hideTip); grid.appendChild(c); }); }); }
+    function heat(v){ const a=Math.min(1, Math.max(0, v)); const c1=[124,58,237], c2=[34,211,238]; const mix=i=> Math.round(c1[i]*(1-a) + c2[i]*a); return `rgb(${mix(0)},${mix(1)},${mix(2)})`; }
+
+    function matrixChart(hostId, labels, m){ const host = document.getElementById(hostId); host.innerHTML=''; const svg = svgEl(100,100); host.appendChild(svg); const n=labels.length; const pad=8; const cell=(100-pad*2)/n; axis(svg,{x:pad,y:8,w:100-pad*2,h:84}); for(let r=0;r<n;r++){ for(let c=0;c<n;c++){ const v = m[r][c]; const col = heat(v/100); const rc = rect(svg, pad + c*cell, 8 + r*cell, cell-1.2, cell-1.2, col); rc.addEventListener('mousemove', (ev)=> showTip(`${labels[r]} → ${labels[c]}: ${v}%`, ev.clientX, ev.clientY)); rc.addEventListener('mouseleave', hideTip); } } labels.forEach((lab,i)=>{ text(svg, pad-2, 8 + i*cell + cell/2, lab, 2.8, 'end'); text(svg, pad + i*cell + cell/2, 6, lab, 2.8, 'middle'); }); }
+
+    function rfmBubbles(hostId, segs){ const host = document.getElementById(hostId); host.innerHTML=''; const svg = svgEl(100,100); host.appendChild(svg); axis(svg); segs.forEach((s,i)=>{ const x = 12 + (s.f-1)*(76/4); const y = 88 - (s.r-1)*(70/4); const r = 4 + s.m*1.8; const b=circle(svg,x,y,r, COLORS[i%COLORS.length], .25); b.style.cursor='pointer'; b.addEventListener('mousemove', (ev)=> showTip(`${s.k}: ${s.pct}% of base`, ev.clientX, ev.clientY)); b.addEventListener('mouseleave', hideTip); b.addEventListener('click', ()=> renderRfmDetail(s)); text(svg,x,y, s.pct+'%', 2.6, 'middle', '#111'); }); text(svg,50,99,'Frequency →',3.2,'middle'); text(svg,2,55,'Recency ↑',3.2,'start', '#111'); }
+
+    function dropoffLine(hostId, arr){ const host = document.getElementById(hostId); host.innerHTML=''; const svg = svgEl(100,100); host.appendChild(svg); axis(svg); const n=arr.length; let pts=''; const pad=6; const w=(100-pad*2)/(n-1); for(let i=0;i<n;i++){ const x=pad+i*w; const y=90 - (arr[i]/100)*70; pts += `${x},${y} `; const d=circle(svg,x,y,1.8,'#EF4444',.35); d.addEventListener('mousemove',(ev)=> showTip(`E${i+1}: ${arr[i]}%`, ev.clientX, ev.clientY)); d.addEventListener('mouseleave', hideTip);} poly(svg, pts, '#EF4444'); legend(host,[{name:'Median completion %', color:'#EF4444'}]); }
+
+    function sparkline(hostId, arr, color){ const host=document.getElementById(hostId); host.innerHTML=''; const svg=svgEl(100,30); host.appendChild(svg); let pts=''; const pad=4; const max=Math.max(...arr); const min=Math.min(...arr); const n=arr.length; const w=(100-pad*2)/(n-1); for(let i=0;i<n;i++){ const x=pad+i*w; const y=26 - ((arr[i]-min)/(max-min+1e-6))*22; pts += `${x},${y} `; const dot=document.createElementNS(svg.namespaceURI,'circle'); dot.setAttribute('cx',x); dot.setAttribute('cy',y); dot.setAttribute('r',1.5); dot.setAttribute('fill',color||'#7C3AED'); dot.addEventListener('mousemove',(ev)=> showTip(`${arr[i]}%`, ev.clientX, ev.clientY)); dot.addEventListener('mouseleave', hideTip); svg.appendChild(dot);} poly(svg, pts, color||'#7C3AED'); }
+
+    function radar(hostId, axes){
+      const host=document.getElementById(hostId); host.innerHTML=''; const svg=svgEl(100,100); host.appendChild(svg); const cx=50, cy=50, r=44; const n=axes.length; const pts=[]; // rings
+      for(let ring=0; ring<=4; ring++){ const rr=r*(ring/4); circle(svg,cx,cy,rr,'#e5e7eb',0); }
+      for(let i=0;i<n;i++){ const a=-90 + i*(360/n); const rr=r*axes[i].value; const p=polar(cx,cy,rr,a); pts.push(`${p.x},${p.y}`); const axisEnd=polar(cx,cy,r,a); poly(svg, `${cx},${cy} ${axisEnd.x},${axisEnd.y}`, '#e5e7eb'); const label=text(svg, axisEnd.x, axisEnd.y, axes[i].name, 3, 'middle'); label.addEventListener('mousemove',(ev)=> showTip(`${axes[i].name}: ${(axes[i].value*100|0)}%`, ev.clientX, ev.clientY)); label.addEventListener('mouseleave', hideTip); }
+      const polyline=poly(svg, pts.join(' '), '#22D3EE'); polyline.setAttribute('fill','rgba(34,211,238,.15)');
+    }
+
+    // ---------------------------- Panels ----------------------------------
+    function renderAll(){ const D=getData(); const panel=$('panel'); panel.innerHTML='';
+      const pinned=$('pinnedBox'); pinned.style.display = state.pinned.length? 'flex':'none'; pinned.textContent = 'Pinned segments: ' + state.pinned.join(', ');
+      if (state.tab==='personas') renderPersonas(panel,D);
+      if (state.tab==='derived') renderDerived(panel,D);
+      if (state.tab==='engagement') renderEngagement(panel,D);
+      if (state.tab==='conversion') renderConversion(panel,D);
+      if (state.tab==='content') renderContent(panel,D);
+      if (state.tab==='rfm') renderRFM(panel,D);
+    }
+
+    function kpiHover(el, html){ el.addEventListener('mousemove', (ev)=> showTip(html, ev.clientX, ev.clientY)); el.addEventListener('mouseleave', hideTip); }
+
+    function renderPersonas(panel,D){
+      // Executive summary
+      const exec=document.createElement('div'); exec.className='grid-3';
+      const c1=card('New Users', 'Share of new users in selected period'); const c2=card('Returning (W1–W5)', 'Cohort still active each week'); const c3=card('Active Subscribers', 'SVOD share within audience');
+      const k1=document.createElement('div'); k1.id='kpiNew'; k1.style.cssText='font-size:34px;font-weight:900'; k1.textContent=D.newUsers+'%'; c1.appendChild(k1); c1.appendChild(div('chart mini','spark1')); kpiHover(k1, `100 − W1 retention<br>W1=${D.retention[0]}%`);
+      const wtxt = D.returning.map((v,i)=> `W${i+1}: ${v}%`).join(' · '); const km=document.createElement('div'); km.className='muted'; km.style.marginTop='6px'; km.textContent=wtxt; c2.appendChild(km); c2.appendChild(div('chart mini','spark2')); kpiHover(km, 'Weekly retention for first 5 weeks');
+      const svodShare = Math.round(D.personas.reduce((a,b)=> a + b.revShare.sub,0)/D.personas.length); const k3=document.createElement('div'); k3.id='kpiSub'; k3.style.cssText='font-size:34px;font-weight:900'; k3.textContent=svodShare+'%'; c3.appendChild(k3); c3.appendChild(div('chart mini','spark3')); kpiHover(k3, 'Average subscription revenue share across personas');
+      exec.appendChild(c1); exec.appendChild(c2); exec.appendChild(c3); panel.appendChild(exec);
+      sparkline('spark1', Array.from({length:14},()=> D.newUsers + Math.round((Math.random()-0.5)*4)), '#EF4444');
+      sparkline('spark2', D.returning, '#10B981');
+      sparkline('spark3', Array.from({length:14},()=> svodShare + Math.round((Math.random()-0.5)*3)), '#7C3AED');
+
+      // Donuts
+      const grid=document.createElement('div'); grid.className='grid-2';
+      const left=card('Personas Overview','Distribution of audience personas and their watch-hour contribution.'); const right=card('Revenue Mix by Persona','Subscription + PPV / Ad revenue split by persona.');
+      left.appendChild(div('chart tall','chartPersonaDonut')); left.appendChild(div('legend','legPersona'));
+      right.appendChild(div('chart tall','chartRevenueDonut')); right.appendChild(div('legend','legRevenue'));
+      grid.appendChild(left); grid.appendChild(right); panel.appendChild(grid);
+
+      // Persona tiles
+      const tiles=document.createElement('div'); tiles.className='grid-4'; tiles.id='personaTiles'; panel.appendChild(tiles);
+      const s1=D.personas.map((x,i)=>({name:x.label, value:x.users, color:COLORS[i%COLORS.length]})); const s2=D.personas.map((x,i)=>({name:x.label, value:x.hoursShare, color:COLORS[i%COLORS.length]}));
+      donut('chartPersonaDonut', s1, 'Users'); donut('chartRevenueDonut', s2, 'Watch Hours'); legend($('legPersona'), s1); legend($('legRevenue'), s2);
+
+      const host=$('personaTiles'); host.innerHTML='';
+      D.personas.forEach((row,i)=>{ const c=document.createElement('div'); c.className='card'; c.style.cursor='pointer'; c.innerHTML = `<div style="font-weight:900; font-size:20px">${row.label}</div><div class='sub'>Users: ${row.users}% · Hours: ${row.hoursShare}%</div><div style='display:flex; gap:8px; align-items:center'><div style='width:10px; height:10px; border-radius:999px; background:${COLORS[i%COLORS.length]}'></div><div style='font-size:13px'>Revenue: Sub ${row.revShare.sub}% · PPV ${row.revShare.ppv}% · Ads ${row.revShare.ads}%</div></div>`; c.addEventListener('click', ()=> openPersona(row, D)); host.appendChild(c); });
+
+      // Insights
+      const insightCard=card('Insights','Summaries based on current filters.'); const box=document.createElement('div'); box.className='insights'; insightCard.appendChild(box); panel.appendChild(insightCard); writeInsights(D, box);
+    }
+
+    function sampleHeat(){ // 4 devices × 24h
+      return [
+        Array.from({length:24},(_,h)=> 0.2+0.8*Math.max(0, Math.sin((h-14)/6))) , // Mobile
+        Array.from({length:24},(_,h)=> 0.1+0.9*(h>18||h<1?0.8:0.2)), // TV evenings
+        Array.from({length:24},(_,h)=> 0.15+0.6*(h>=10&&h<=17?0.7:0.1)), // Web work hours
+        Array.from({length:24},(_,h)=> 0.2+0.5*(h>=7&&h<=9?0.7:0.1))  // Tablet mornings
+      ];
+    }
+
+    function openPersona(p, D){ $('personaTitle').textContent = p.label; const ov=$('personaOverlay'); ov.classList.add('open'); $('closePersona').onclick=()=> ov.classList.remove('open');
+      $('pHead').textContent = `${p.users}% users · ${p.hoursShare}% hours`; $('pSub').textContent = `Revenue mix — Sub ${p.revShare.sub}% · PPV ${p.revShare.ppv}% · Ads ${p.revShare.ads}%`;
+      sparkline('pSpark', Array.from({length:24},()=> p.hoursShare + Math.round((Math.random()-0.5)*4)), '#7C3AED');
+      const labels = D.genres.map(g=>g.g); const bars = labels.map((g,i)=> Math.max(2, Math.round((D.genres[i].share*(0.8 + Math.random()*0.4)))) ).slice(0,6); barChart('pGenre', labels.slice(0,6), [{name:'Share', values:bars}]);
+      heatmap('pHeat', sampleHeat(), ['Mobile','TV','Web','Tablet']);
+      const bullets=$('pBullets'); bullets.innerHTML=''; ['High weekend spike vs weekdays','Strong kids co-view potential on TV','Lean towards AVOD ads; upsell during marathons'].forEach(t=>{ const d=document.createElement('div'); d.className='callout'; d.textContent=t; bullets.appendChild(d); });
+    }
+
+    function renderDerived(panel,D){
+      const top=document.createElement('div'); top.className='grid-3';
+      const c1=card('Derived Attributes','Binge propensity & completion rate.'); const c2=card('Engagement Heatmap','Watch-hour intensity by day × hour.'); const c3=card('Signal Radar','Composite persona-strength view.');
+      c1.appendChild(div('chart tall','chartDerivedBars')); c2.appendChild(div('chart tall','heatmap')); c3.appendChild(div('chart','radar1'));
+      top.appendChild(c1); top.appendChild(c2); top.appendChild(c3); panel.appendChild(top);
+      const d=D.derived; barChart('chartDerivedBars', ['High','Medium','Low'], [{name:'Binge Propensity', values:[d.bingePropensity.High, d.bingePropensity.Medium, d.bingePropensity.Low]},{name:'Completion Rate', values:[d.completionRate.High, d.completionRate.Medium, d.completionRate.Low], color:'#F59E0B'}]);
+      const matrix=[...Array(7)].map(_=> Array.from({length:24}, ()=> Math.random()**1.5 )); heatmap('heatmap', matrix);
+      radar('radar1', [ {name:'Binge', value:d.bingePropensity.High/100}, {name:'Completion', value:d.completionRate.High/100}, {name:'Night', value:d.timeOfDay.NightOwls/100}, {name:'TV', value:d.deviceMix.TV/100} ]);
+
+      // second row
+      const row2=document.createElement('div'); row2.className='grid-3';
+      const fImp=card('Feature Importance','Drivers of Watch‑hour (modelled)'); fImp.appendChild(div('chart','chartFI'));
+      const scatter=card('Completion vs Binge','Per‑persona scatter with axis labels & tooltips'); scatter.appendChild(div('chart','chartScatter'));
+      const lang=card('Language Mix','Audience by primary language'); lang.appendChild(div('chart','chartLang')); panel.appendChild(row2); row2.appendChild(fImp); row2.appendChild(scatter); row2.appendChild(lang);
+      barChart('chartFI', ['Recency','Genre Affinity','Device TV','Kids flag','Night Owl','Price Sens.'], [{name:'Gain', values:[28,22,18,14,10,8], color:'#a5b4fc'}]);
+      scatterPlot('chartScatter',[{x:d.completionRate.High,y:d.bingePropensity.High,name:'High'},{x:d.completionRate.Medium,y:d.bingePropensity.Medium,name:'Medium'},{x:d.completionRate.Low,y:d.bingePropensity.Low,name:'Low'}]);
+      donut('chartLang', Object.entries(d.languageMix).map(([k,v],i)=>({name:k,value:v,color:COLORS[i%COLORS.length]})), 'Lang');
+    }
+
+    function scatterPlot(hostId, pts){ const host=document.getElementById(hostId); host.innerHTML=''; const svg=svgEl(100,100); host.appendChild(svg); axis(svg); // grid
+      for(let i=0;i<=5;i++){ const y=90 - i*(70/5); rect(svg,6,y,88,0.4,'#e5e7eb'); }
+      pts.forEach((p,i)=>{ const x=6 + (p.x/100)*88; const y=90 - (p.y/100)*70; const c=circle(svg,x,y,3,COLORS[i%COLORS.length],.3); c.addEventListener('mousemove',(ev)=> showTip(`${p.name}<br>Completion ${p.x}% · Binge ${p.y}%`, ev.clientX, ev.clientY)); c.addEventListener('mouseleave', hideTip); });
+      text(svg,92,98,'Completion %',3,'end'); text(svg,2,22,'Binge %',3,'start'); legend(host,[{name:'High',color:COLORS[0]},{name:'Medium',color:COLORS[1]},{name:'Low',color:COLORS[2]}]); }
+
+    function renderEngagement(panel,D){
+      const stack=document.createElement('div'); stack.className='stack-1';
+      const c0=card('DAU Trend','Last 30 days with weekend spikes'); c0.appendChild(div('chart xl','chartDAU')); stack.appendChild(c0);
+      const grid=document.createElement('div'); grid.className='grid-2';
+      const c1=card('Series Drop‑off Curve','Episode‑wise median completion for Originals.'); c1.appendChild(div('chart tall','chartDropoff'));
+      const c2=card('Cohort Retention (W1–W8)','Monthly acquisition cohort — % users active in each week.'); c2.appendChild(div('chart tall','chartCohort'));
+      grid.appendChild(c1); grid.appendChild(c2); stack.appendChild(grid);
+      const grid2=document.createElement('div'); grid2.className='grid-2';
+      const c3=card('Session Length Distribution','Minutes per session (buckets).'); c3.appendChild(div('chart','chartLen'));
+      const c4=card('Search → Play Funnel','Step conversion across the experience.'); c4.appendChild(div('chart','chartFunnel'));
+      grid2.appendChild(c3); grid2.appendChild(c4); stack.appendChild(grid2);
+      panel.appendChild(stack);
+      dauLine('chartDAU', D.dau); dropoffLine('chartDropoff', D.dropoff); cohortChart('chartCohort', D.retention); lenBars('chartLen', D.sessionLen); funnel('chartFunnel', D.searchToPlay);
+    }
+
+    function renderConversion(panel,D){
+      const stack=document.createElement('div'); stack.className='stack-1';
+      const c1=card('Genre Share (AVOD vs SVOD)','Watch‑time share split by AVOD/SVOD'); c1.appendChild(div('chart xl','chartGenreBarLine')); stack.appendChild(c1);
+      const c2=card('Top Titles (by Watch Hours)','Includes AVOD/SVOD and delta vs prior period'); c2.appendChild(div('', 'topTitles')); stack.appendChild(c2);
+      panel.appendChild(stack);
+      const labels=D.genres.map(g=>g.g); const barsAVOD=D.genres.map(g=>Math.round(g.share*g.avod/100)); const barsSVOD=D.genres.map(g=>Math.round(g.share*g.svod/100)); const line=D.genres.map(g=>g.conv);
+      barLineCombo('chartGenreBarLine', labels, barsAVOD, barsSVOD, line); renderTopTitles(D);
+    }
+
+    function renderContent(panel,D){
+      const stack=document.createElement('div'); stack.className='stack-1';
+      const c1=card('Genre Transition Matrix','Next‑session probabilities.'); c1.appendChild(div('chart xl','chartGenreMatrix')); stack.appendChild(c1);
+      const c2=card('Entry vs Completion by Genre','Share of first‑session entries vs completions.'); c2.appendChild(div('chart tall','chartEntryComp')); stack.appendChild(c2);
+      const c3=card('Notes','Programming ideas.'); const box=document.createElement('div'); box.className='insights'; c3.appendChild(box); stack.appendChild(c3); panel.appendChild(stack);
+      const labels = D.genres.map(g=>g.g); const m = labels.map(r=> labels.map(c=> D.transitions[r][c] )); matrixChart('chartGenreMatrix', labels, m);
+      const entries = D.genres.map(g=> Math.round(g.share*(0.9+Math.random()*0.2))); const comps = D.genres.map(g=> Math.round(g.share*(0.7+Math.random()*0.2))); barChart('chartEntryComp', labels, [{name:'Entry share', values:entries, color:'#c7d2fe'},{name:'Completion share', values:comps, color:'#7C3AED'}]);
+      box.innerHTML = `<div class='callout'>Sports mode lifts Sports share and depresses completion. Consider follow‑up highlight reels for retention.</div><div class='callout'>Kids and Comedy show high AVOD share — test an ad‑light SVOD tier for these cohorts.</div>`;
+    }
+
+    function renderRFM(panel,D){
+      const stack=document.createElement('div'); stack.className='stack-1';
+      const c1=card('RFM Segmentation','Recency × Frequency × Monetary'); c1.appendChild(div('chart xl','chartRfm')); stack.appendChild(c1);
+      const detail=card('Segment Deep‑dive','Click a bubble to load segment analytics'); detail.appendChild(div('grid-3','rfmDetail')); stack.appendChild(detail);
+      const c2=card('RFM Actions','Push selected segment to demo dashboard');
+      const controls=document.createElement('div'); controls.style.display='flex'; controls.style.gap='8px'; controls.style.alignItems='center';
+      const sel=document.createElement('select'); D.rfm.forEach(s=>{ const o=document.createElement('option'); o.value=s.k; o.textContent=s.k; sel.appendChild(o); });
+      const btn=document.createElement('button'); btn.className='btn'; btn.textContent='Push segment'; btn.onclick=()=>{ if(!state.pinned.includes(sel.value)) state.pinned.push(sel.value); renderAll(); toast('Segment pushed: '+sel.value); };
+      controls.appendChild(sel); controls.appendChild(btn); c2.appendChild(controls);
+      const ul=document.createElement('ul'); ul.id='rfmActions'; ul.className='insights'; c2.appendChild(ul);
+      stack.appendChild(c2); panel.appendChild(stack);
+      rfmBubbles('chartRfm', D.rfm); renderRfmActions(D);
+    }
+
+    // helpers
+    function card(title, sub){ const c=document.createElement('div'); c.className='card'; const h=document.createElement('h3'); h.textContent=title; const s=document.createElement('div'); s.className='sub'; s.textContent=sub||''; c.appendChild(h); c.appendChild(s); return c; }
+    function div(cls, id){ const d=document.createElement('div'); if(cls) d.className=cls; if(id) d.id=id; return d; }
+
+    function writeInsights(D, box){ box.innerHTML=''; const p = D.personas; const topHours = p.slice().sort((a,b)=> b.hoursShare-a.hoursShare)[0]; const adHeavy = p.slice().sort((a,b)=> (b.revShare.ads)-(a.revShare.ads))[0]; const bingeHigh = D.derived.bingePropensity.High; const completionHigh = D.derived.completionRate.High; const nightOwls = D.derived.timeOfDay.NightOwls; [ `${topHours.label} drives the most watch‑hours (${topHours.hoursShare}%) with ${topHours.users}% user share — pin hero rows on Fri–Sun.`, `${adHeavy.label} contributes the highest ad revenue share (${adHeavy.revShare.ads}%). Create upgrade‑to‑SVOD nudges after 3 sessions.`, `Binge propensity: ${bingeHigh}% High — release multi‑episode drops and auto‑play next.`, `Completion High: ${completionHigh}% — expand "Because you finished…" discovery.`, `Night Owls: ${nightOwls}% — schedule comms at 9–10pm local.` ].forEach(t=>{ const div=document.createElement('div'); div.className='callout'; div.textContent=t; box.appendChild(div); }); }
+
+    function renderTopTitles(D){ const host = document.getElementById('topTitles'); host.innerHTML=''; const tbl=document.createElement('table'); const thead=document.createElement('thead'); const tr=document.createElement('tr'); ['Title','Genre','Watch Hours','Δ vs prev','Completion %','Entry→Sub %','AVOD %','SVOD %'].forEach(h=>{ const th=document.createElement('th'); th.textContent=h; tr.appendChild(th);}); thead.appendChild(tr); tbl.appendChild(thead); const tb=document.createElement('tbody'); D.titles.forEach(t=>{ const row=document.createElement('tr'); const delta = (t.delta>=0?'+':'')+t.delta.toLocaleString(); const cells=[t.title,t.genre,t.hours.toLocaleString(),delta,t.completion+'%',t.subConv+'%',t.avod+'%',t.svod+'%']; cells.forEach((c,i)=>{ const td=document.createElement('td'); td.textContent=c; if(i===2) td.style.fontWeight='800'; row.appendChild(td); }); row.addEventListener('mousemove', (ev)=> showTip(`Prev: ${t.prevHours.toLocaleString()} hrs`, ev.clientX, ev.clientY)); row.addEventListener('mouseleave', hideTip); tb.appendChild(row); }); tbl.appendChild(tb); host.appendChild(tbl); }
+
+    function cohortChart(hostId, arr){ const host = document.getElementById(hostId); host.innerHTML=''; const svg = svgEl(100,100); host.appendChild(svg); axis(svg); const n=arr.length; let pts=''; const pad=6; const w=(100-pad*2)/(n-1); for(let i=0;i<n;i++){ const x=pad+i*w; const y=90 - (arr[i]/100)*70; pts += `${x},${y} `; const d=circle(svg,x,y,1.8,'#10B981',.35); d.addEventListener('mousemove',(ev)=> showTip(`W${i+1}: ${arr[i]}%`, ev.clientX, ev.clientY)); d.addEventListener('mouseleave', hideTip);} poly(svg, pts, '#10B981'); legend(host,[{name:'Cohort retention %', color:'#10B981'}]); }
+
+    function renderRfmActions(D){ const ul=document.getElementById('rfmActions'); ul.innerHTML=''; const acts=[ {seg:'Champions', text:'Early access to Originals; annual plan upsell; refer‑a‑friend.'}, {seg:'Loyal', text:'Surprise‑and‑delight perks; cross‑genre discovery row.'}, {seg:'Potential Loyalist', text:'Win‑back around new season drops; 3‑month bundle.'}, {seg:'Promising', text:'Onboarding drip: downloads, profiles, languages.'}, {seg:'At Risk', text:'Plan downgrade suggestion; pause retention with highlights.'}, {seg:'Hibernating', text:'AVOD re‑engagement via top‑free titles + weekly digest.'}, {seg:'New', text:'30‑day habit nudges; Continue‑Watching reminders.'} ]; acts.forEach(a=>{ const li=document.createElement('li'); li.className='callout'; li.textContent=`${a.seg}: ${a.text}`; ul.appendChild(li); }); }
+
+    // Engagement extras
+    function dauLine(hostId, arr){ const host=document.getElementById(hostId); host.innerHTML=''; const svg=svgEl(100,100); host.appendChild(svg); axis(svg); const max=Math.max(...arr); const min=Math.min(...arr); const pad=6; const w=(100-pad*2)/(arr.length-1); let pts=''; arr.forEach((v,i)=>{ const x=pad + i*w; const y=90 - ((v-min)/(max-min+1e-6))*70; pts += `${x},${y} `; const d=circle(svg,x,y,1.5,'#7C3AED',.25); d.addEventListener('mousemove',(ev)=> showTip(`Day ${i+1}: ${v}k`, ev.clientX, ev.clientY)); d.addEventListener('mouseleave', hideTip); }); poly(svg, pts, '#7C3AED'); const dau = arr[arr.length-1], wau = arr.slice(-7).reduce((a,b)=>a+b,0)/7, mau = arr.reduce((a,b)=>a+b,0)/arr.length; legend(host, [{name:`DAU ${dau}k`, color:'#7C3AED'},{name:`WAU ${(wau|0)}k`, color:'#22D3EE'},{name:`MAU ${(mau|0)}k`, color:'#F59E0B'}]); }
+    function lenBars(hostId, buckets){ const host=document.getElementById(hostId); host.innerHTML=''; const labels=['0–5','6–10','11–15','16–20','21–25','26–30','31–40','40+']; barChart(hostId, labels, [{name:'Sessions %', values:buckets, color:'#22D3EE'}]); }
+    function funnel(hostId, obj){ const host=document.getElementById(hostId); host.innerHTML=''; const steps=['searches','results','detail','plays']; const vals=steps.map(k=> obj[k]); const svg=svgEl(100,60); host.appendChild(svg); const max=vals[0]; const pad=6; const h=12; steps.forEach((k,i)=>{ const w=(vals[i]/max)*88; const y=8 + i*(h+6); rect(svg, 6, y, w, h, '#a5b4fc'); text(svg, 6+w+2, y+h/2, `${k} — ${vals[i]}k`, 3, 'start'); }); }
+
+    // RFM deep-dive
+    function renderRfmDetail(seg){ const host=document.getElementById('rfmDetail'); host.innerHTML=''; const left=card(seg.k+' — Genre Mix','What they watch the most'); const mid=card('Derived Attributes for '+seg.k,'Relative strengths'); const right=card('Retention vs Acquisition','Segment trajectory'); left.appendChild(div('chart','rfmGenre')); mid.appendChild(div('chart','rfmRadar')); right.appendChild(div('chart','rfmRet')); host.appendChild(left); host.appendChild(mid); host.appendChild(right); const D=getData(); const labels=D.genres.map(g=>g.g); // bias by segment
+      const bias = (name)=> name==='Champions'?1.2 : name==='At Risk'?0.8 : 1.0; const b=bias(seg.k); const vals=D.genres.map(g=> Math.round(g.share*b*(g.g==='Drama'&&seg.k==='Champions'?1.2:1.0))); barChart('rfmGenre', labels, [{name:'Share', values:vals}]); const d=D.derived; const mult = seg.k==='Champions'?1.2 : seg.k==='At Risk'?0.8 : 1.0; radar('rfmRadar', [ {name:'Binge', value:Math.min(1, (d.bingePropensity.High/100)*mult)}, {name:'Completion', value:Math.min(1,(d.completionRate.High/100)*mult)}, {name:'Night', value:Math.min(1,(d.timeOfDay.NightOwls/100))}, {name:'TV', value:Math.min(1,(d.deviceMix.TV/100)*mult)} ]); const base=getData().retention; const lift = seg.k==='Champions'?3 : seg.k==='At Risk'?-4 : 0; const segR = base.map((v,i)=> Math.max(0, v + (i<5?lift:Math.sign(lift)))); cohortChart('rfmRet', segR); }
+
+    function toast(msg){ const n=document.createElement('div'); n.textContent=msg; n.style.cssText='position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--accent); color:#fff; padding:10px 14px; border-radius:999px; box-shadow:var(--shadow); z-index:80;'; document.body.appendChild(n); setTimeout(()=> n.remove(), 1500); }
+
+    // Export & Tests
+    $('exportBtn').addEventListener('click', ()=>{ const txt = Array.from(document.querySelectorAll('.callout')).map(x=> x.textContent).join('\n'); const blob = new Blob([txt], {type:'text/plain'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='ott-insights.txt'; a.click(); URL.revokeObjectURL(url); });
+    $('runTests').addEventListener('click', ()=>{ const res=[]; function assert(name,fn){ try{ fn(); res.push('PASS — '+name);}catch(e){ res.push('FAIL — '+name+': '+e.message);} } renderAll(); assert('Charts render', ()=>{ if(document.querySelectorAll('svg').length<5) throw new Error('few svgs'); }); const before = JSON.stringify(getData().personas); state.platform='Smart TV'; const after = JSON.stringify(getData().personas); state.platform='All'; assert('Platform changes personas', ()=>{ if(before===after) throw new Error('no change'); }); alert(res.join('\n')); });
+
+    // initial render
+    renderAll();
+  </script>
+</body>
+</html>
